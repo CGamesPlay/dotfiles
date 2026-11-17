@@ -269,7 +269,7 @@ install_migrate() {
 
 # Ripgrep - modern grep alternative
 install_rg() {
-	eget BurntSushi/ripgrep --file="*" --to=ripgrep
+	eget BurntSushi/ripgrep -a "$(musl_tag)" --file="*" --to=ripgrep
 
 	cp ripgrep/rg "$BINDIR/"
 	cp ripgrep/doc/rg.1 "$MANDIR/man1/"
