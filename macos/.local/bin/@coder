@@ -653,8 +653,12 @@ recover_terminal() {
 
 	# --- Things soft reset does NOT handle ---
 
-	# Kitty keyboard protocol (pop all levels)
-	for _ in {1..10}; do printf '\x1b[<u'; done
+	# Kitty keyboard protocol. Flags are tracked separately for the main and
+	# alternate screens, and may have been set with CSI = u rather than pushed,
+	# so pop the stack and force flags to 0 on both screens.
+	printf '\x1b[<99u\x1b[=0;1u'
+	printf '\x1b[?1049l'   # Leave alternate screen
+	printf '\x1b[<99u\x1b[=0;1u'
 
 	# modifyOtherKeys (xterm)
 	printf '\x1b[>4;0m'
