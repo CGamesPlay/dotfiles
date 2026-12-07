@@ -158,6 +158,52 @@ install_eza() {
 	rm -rf eza
 }
 
+# Forgejo CLI (private fork, requires FORGEJO_TOKEN)
+install_fj() {
+	local base=https://f.200-ok.link
+	if [[ -z "${FORGEJO_TOKEN:-}" ]]; then
+		cat >&2 <<-EOF
+		ERROR: fj is hosted on a private Forgejo instance and requires a token.
+		  1. Create a token with read:repository scope at $base/user/settings/applications
+		  2. Re-run with: FORGEJO_TOKEN=<token> @get fj
+		EOF
+		return 1
+	fi
+
+	local os arch
+	if is_darwin; then os=macos; else os=linux; fi
+	arch=$(uname -m)
+	case "$arch" in
+		arm64) arch=aarch64 ;;
+	esac
+
+	local auth="Authorization: token $FORGEJO_TOKEN"
+	local release urls url
+	if ! release=$(curl -fsSL -H "$auth" "$base/api/v1/repos/forks/forgejo-cli/releases/latest"); then
+		echo "ERROR: could not fetch fj release metadata. Check that FORGEJO_TOKEN is valid and has read:repository scope." >&2
+		return 1
+	fi
+	urls=$(echo "$release" |
+		grep -o '"browser_download_url":"[^"]*"' | cut -d'"' -f4)
+	url=$(grep "/forgejo-cli-$arch-$os.tar.gz\$" <<<"$urls" || true)
+	if [[ -z "$url" ]]; then
+		echo "ERROR: no fj release asset for $os/$arch. Available:" >&2
+		echo "$urls" >&2
+		return 1
+	fi
+
+	rm -rf fj && mkdir fj
+	curl -fsSL -H "$auth" "$url" | tar -xz -C fj
+	local bin
+	bin=$(find fj -type f -name fj | head -n1)
+	if [[ -z "$bin" ]]; then
+		echo "ERROR: no fj binary found in ${url##*/}" >&2
+		return 1
+	fi
+	install -m 755 "$bin" "$BINDIR/fj"
+	rm -rf fj
+}
+
 # Modern find replacement
 install_fd() {
 	eget sharkdp/fd --file="*" --all --to=fd
