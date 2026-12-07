@@ -13,7 +13,7 @@ if [ -x ~/.local/bin/eget ]; then exit 0; fi
 set -e -u
 
 githubLatestTag() {
-  finalUrl=$(curl "https://github.com/$1/releases/latest" -s -L -I -o /dev/null -w '%{url_effective}')
+  finalUrl=$(curl -f --retry 3 --max-time 30 "https://github.com/$1/releases/latest" -s -L -I -o /dev/null -w '%{url_effective}') || return
   printf "%s\n" "${finalUrl##*v}"
 }
 
@@ -84,7 +84,7 @@ fi
 printf "Latest Version: %s\n" "$TAG"
 printf "Downloading https://github.com/zyedidia/eget/releases/download/v%s/eget-%s-%s.%s\n" "$TAG" "$TAG" "$platform" "$extension"
 
-curl -L "https://github.com/zyedidia/eget/releases/download/v$TAG/eget-$TAG-$platform.$extension" > "eget.$extension"
+curl -fL --retry 3 --max-time 120 "https://github.com/zyedidia/eget/releases/download/v$TAG/eget-$TAG-$platform.$extension" > "eget.$extension"
 
 case "$extension" in
   "zip") unzip -j "eget.$extension" -d "eget-$TAG-$platform" ;;
