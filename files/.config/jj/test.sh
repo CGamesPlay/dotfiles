@@ -409,6 +409,15 @@ test::sloc() {
 	(root)  other   1 files  +1  -0  +1
 	total           3 files  +4  -0  +4
 	EOF
+
+	print_header "Renames counted once, at the destination"
+	jj --quiet commit -m "add pkgs"
+	mv pkgs/a/x.py pkgs/b/x.py
+	printf '3\n' >> pkgs/b/x.py
+	check_output jj sloc --by 'pkgs/*' -r @ <<-EOF
+	pkgs/b  python  1 files  +1  -0  +1
+	total           1 files  +1  -0  +1
+	EOF
 }
 
 # Run a command and compare its stdout to stdin.

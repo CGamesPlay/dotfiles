@@ -181,8 +181,24 @@ pull() {
 # @option -f --from <REVSET>       Show changes from this revision (default: root())
 # @option -t --to <REVSET>         Show changes to this revision (default: @)
 # @option    --by <GLOB>           Split counts by directories matching this glob
+# @flag      --each                Show a separate report for each commit in the range
 sloc() {
 	cd "$JJ_WORKSPACE_ROOT"
+	if [[ ${argc_each+1} ]]; then
+		if [[ ${argc_revisions+1} ]]; then
+			revset=$argc_revisions
+		else
+			revset="(${argc_from:-root()})..(${argc_to:-@})"
+		fi
+		first=1
+		jj log --no-graph --reversed -r "$revset" -T 'commit_id ++ "\n"' | while read -r commit; do
+			((first)) || echo
+			first=0
+			jj log --no-graph -r "$commit" -T log_oneline
+			(unset argc_each argc_from argc_to; argc_revisions=$commit; sloc) </dev/null
+		done
+		return
+	fi
 	if [[ ${argc_revisions+1} ]]; then
 		range=(-r "$argc_revisions")
 	else
@@ -222,8 +238,12 @@ sloc() {
 		columns=5
 	fi
 
+	# A rename appears in a diff limited to its source path as a deletion,
+	# so count it only via its destination.
+	renamed=$(jj diff "${range[@]}" -T 'if(status == "renamed", " | root-file:" ++ json(source.path()))')
+
 	for i in "${!scope_labels[@]}"; do
-		seen="none()"
+		seen="none()$renamed"
 		prefix=${scope_labels[i]:+${scope_labels[i]}$'\t'}
 		for j in "${!names[@]}"; do
 			fileset="(${scope_filesets[i]}) & (${filesets[j]}) & ~($seen)"
