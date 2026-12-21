@@ -301,9 +301,9 @@ web() {
 		remote="origin"
 	fi
 	git remote get-url "$remote" | sed -r \
-		-e 's$git@gitlab.com:$https://gitlab.com/$' \
-		-e 's$git@github.com:$https://github.com/$' \
-		-e 's$ssh://(git@)?([^:]+)(:[0-9]+)?/$https://\2/$' \
+		-e 's$^[^/@:]+@([^/:]+):$https://\1/$' \
+		-e 's$ssh://(git@)?([^:/]+)(:[0-9]+)?/$https://\2/$' \
+		-e 's|\.git$||' \
 		| xargs $(which open || which xdg-open)
 }
 
